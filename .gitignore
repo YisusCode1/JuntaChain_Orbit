@@ -78,3 +78,7 @@ private_key.txt
 contracts/lib/
 contracts/out/
 contracts/cache/
+
+# Rust / Soroban
+target/
+contracts/legacy-evm/lib/

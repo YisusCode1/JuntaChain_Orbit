@@ -1,0 +1,189 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JuntaChain | Dashboard {{ junta.codigo }}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <h1>JuntaChain 🔗</h1>
+    </div>
+    <nav>
+        <ul>
+            <li><a href="/">Inicio</a></li>
+            <li><a href="/unirse/">Buscar Otra</a></li>
+            <li><span id="walletAddress" class="wallet-badge">Conectando...</span></li>
+        </ul>
+    </nav>
+</header>
+
+<main class="main-content">
+    <div class="container">
+        <h1>Junta: <span class="text-highlight" id="codigoDisplay">{{ junta.codigo }}</span> 
+            <button onclick="copiarCodigo()" class="btn-copy" title="Copiar código">📋</button>
+        </h1>
+
+        <section class="info-card">
+            <div class="grid-info">
+                <div class="info-group">
+                    <p><strong>👥 Participantes:</strong> <span id="countPart">{{ participantes.count }}</span> / {{ junta.numero_participantes }}</p>
+                    <p><strong>💰 Aporte Base:</strong> {{ junta.cantidad_aporte|floatformat:2 }} USDC</p>
+                    
+                    <p><strong>🎁 Pozo Neto Actual:</strong> 
+                        <span class="text-success" style="font-weight: bold;">
+                            <span id="montoMostrado">{{ monto_payout_actual|floatformat:2 }}</span> USDC
+                        </span>
+                        <br>
+                        <small class="text-muted">El pozo aumenta cada mes al reducirse el descuento por pronto cobro.</small>
+                    </p>
+
+                    <p><strong>⏱️ <span id="labelReloj">Tiempo Ronda:</span></strong> <span id="timerRonda" class="timer-active">Calculando...</span></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="actions-card">
+            <h2>Panel de Operaciones</h2>
+            {% csrf_token %}
+            <div id="resultado" class="message-box"></div> 
+
+            {% if junta.estado == "ABIERTA" %}
+                <div class="form-group">
+                    <label for="selectMesParticipante">1. Elige tu mes de cobro:</label>
+                    <select id="selectMesParticipante" class="input-text">
+                        <option value="">Cargando meses disponibles...</option>
+                    </select>
+                </div>
+                <div class="colateral-info-box">
+                    <p>Garantía de Inscripción:</p>
+                    <p class="monto-destacado"><span id="montoColateralInscripcion">--</span> USDC</p>
+                    <p class="info-fee">Resguarda el pozo total + 1% de comisión administrativa.</p>
+                </div>
+                <button id="btnPagarColateral" class="btn-primary btn-large" disabled>
+                    Conectar Wallet para Unirse
+                </button>
+
+            {% elif junta.estado == "ACTIVA" %}
+                <div class="status-card-box border-activa">
+                    <h3>🚀 Ronda Actual: <span id="mesActual">{{ junta.mes_actual }}</span></h3>
+                    <p>Debes aportar: <strong>{{ junta.cantidad_aporte|floatformat:2 }} USDC</strong>
+                        <small>(+1% comisión administrativa)</small>
+                    </p>
+                    
+                    <button id="btnPagarAporte" class="btn-primary btn-large" style="display: none;">
+                        Enviar Aporte del Mes
+                    </button>
+                    
+                    <div id="msgEspera" class="alert alert-info" style="display: none;">
+                        ✅ Tu aporte de este mes ya está registrado.
+                    </div>
+
+                    <div id="adminPanel" class="admin-zone" style="display: none;">
+                        <hr>
+                        <h4>🛠️ Gestión del Organizador</h4>
+                        <p><small>Usa este botón solo cuando termine el plazo de la ronda para pagar al ganador.</small></p>
+                        <button id="btnLiquidarRonda" class="btn-secondary">
+                            Liquidar Ronda y Penalizar Morosos
+                        </button>
+                        <p id="loaderLiquidar" style="display:none;">⏳ Procesando en Blockchain... no cierres la pestaña.</p>
+                    </div>
+                </div>
+
+            {% elif junta.estado == "DESCANSO" %}
+                <div class="alert alert-warning">
+                    <h3>☕ Periodo de Descanso</h3>
+                    <p>La ronda anterior finalizó. La siguiente iniciará automáticamente pronto.</p>
+                </div>
+
+            {% else %}
+                <div class="alert alert-success">
+                    <h3>🏁 Junta Finalizada</h3>
+                    <p>Todos los ciclos se completaron y las garantías han sido procesadas.</p>
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="list-card">
+            <h2>Mesa de Participantes</h2>
+            <div class="table-wrapper">
+                <table class="styled-table">
+                    <thead>
+                        <tr>
+                            <th>Billetera</th>
+                            <th>Garantía (SC)</th>
+                            <th>Estado Mes {{ junta.mes_actual }}</th>
+                            <th>Turno Cobro</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaParticipantes">
+                        {% for p in participantes %}
+                        <tr {% if p.mes_elegido == junta.mes_actual %}class="winner-row"{% endif %}>
+                            <td class="address">
+                                <code>{{ p.direccion|slice:":6" }}...{{ p.direccion|slice:"-4:" }}</code>
+                                {% if p.mes_elegido == junta.mes_actual %} 🏆 {% endif %}
+                                {% if p.direccion|lower == junta.direccion_organizador|lower %} ⭐ {% endif %}
+                            </td>
+                            <td>
+                                {% if p.pago_colateral %}
+                                    <span class="status-dot green"></span> On-Chain
+                                {% else %}
+                                    <span class="status-dot gray"></span> Pendiente
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if p.pago_aporte_mes_actual %}
+                                    <span class="badge exitoso">Pagado</span>
+                                {% else %}
+                                    <span class="badge pendiente">Pendiente</span>
+                                {% endif %}
+                            </td>
+                            <td><strong>Mes {{ p.mes_elegido }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script id="juntaDataJSON" type="application/json">
+{{ junta_json|safe }}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.7.0/dist/ethers.umd.min.js"></script>
+<script src="{% static 'js/ver_junta.js' %}"></script>
+
+<script>
+    function copiarCodigo() {
+        const codigo = "{{ junta.codigo }}";
+        navigator.clipboard.writeText(codigo);
+        const btn = document.querySelector('.btn-copy');
+        btn.textContent = "✅";
+        setTimeout(() => btn.textContent = "📋", 2000);
+    }
+</script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

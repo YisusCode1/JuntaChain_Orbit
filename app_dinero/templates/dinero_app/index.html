@@ -1,0 +1,292 @@
+{% extends 'dinero_app/base.html' %}
+{% load static %}
+
+{% block title %}JuntaChain - Ahorra en grupo, gana por turnos{% endblock %}
+
+{% block content %}
+
+    <!-- ===== HERO (visible antes de conectar) ===== -->
+    <section class="jc-hero" id="heroSection">
+        <div class="jc-hero-badge">
+            <span class="jc-badge-dot"></span>
+            Seguro · Transparente · Sin complicaciones
+        </div>
+        <h1 class="jc-hero-title">
+            Ahorra en grupo,<br>
+            <span class="jc-green-text">gana por turnos</span>
+        </h1>
+        <p class="jc-hero-sub">
+            JuntaChain digitaliza la junta tradicional con tecnología blockchain.
+            Organiza tu grupo, aporta cada mes y recibe el pozo cuando te toque.
+        </p>
+        <div class="jc-hero-actions">
+            <button id="crear-junta-dashboard-btn" class="jc-btn-primary"
+                    data-url="{% url 'crear_junta' %}">
+                + Crear nueva junta
+            </button>
+            <a href="#como-funciona" class="jc-btn-outline">¿Cómo funciona? →</a>
+        </div>
+    </section>
+
+    <!-- ===== STATS ===== -->
+    <div class="jc-stats">
+        <div class="jc-stat">
+            <span class="jc-stat-num">100%</span>
+            <span class="jc-stat-label">Fondos protegidos en smart contract</span>
+        </div>
+        <div class="jc-stat">
+            <span class="jc-stat-num">S/ 0</span>
+            <span class="jc-stat-label">Comisión de apertura</span>
+        </div>
+        <div class="jc-stat">
+            <span class="jc-stat-num">&lt; 1min</span>
+            <span class="jc-stat-label">Para crear tu junta</span>
+        </div>
+    </div>
+
+    <!-- ===== CÓMO FUNCIONA ===== -->
+    <section class="jc-steps-section" id="como-funciona">
+        <div class="jc-section-label">Cómo funciona</div>
+        <h2 class="jc-section-title">Cuatro pasos, sin complicaciones</h2>
+        <p class="jc-section-sub">Sin bancos, sin papeleo. Solo tú y tu grupo ahorrando juntos de forma segura.</p>
+
+        <div class="jc-steps">
+            <div class="jc-step">
+                <div class="jc-step-num">1</div>
+                <div class="jc-step-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                </div>
+                <h3>Crea tu junta</h3>
+                <p>Define el monto de aporte mensual, cuántas personas participan y elige tu mes de cobro.</p>
+            </div>
+            <div class="jc-step">
+                <div class="jc-step-num">2</div>
+                <div class="jc-step-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                </div>
+                <h3>Deposita la garantía</h3>
+                <p>Cada participante deposita una garantía que asegura el cumplimiento de todos los aportes.</p>
+            </div>
+            <div class="jc-step">
+                <div class="jc-step-num">3</div>
+                <div class="jc-step-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+                        <line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                </div>
+                <h3>Aporta cada mes</h3>
+                <p>Cada mes todos aportan y el sistema paga automáticamente al ganador de ese turno.</p>
+            </div>
+            <div class="jc-step">
+                <div class="jc-step-num">4</div>
+                <div class="jc-step-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2">
+                        <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                </div>
+                <h3>Recibe tu pozo</h3>
+                <p>Cuando llegue tu mes, recibes el pozo completo directamente a tu cuenta.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== BENEFICIOS ===== -->
+    <section class="jc-benefits-section">
+        <div class="jc-section-label">Beneficios</div>
+        <h2 class="jc-section-title">Por qué elegir JuntaChain</h2>
+        <p class="jc-section-sub">La confianza de la junta de siempre, con la seguridad de la tecnología.</p>
+
+        <div class="jc-benefits">
+            <div class="jc-benefit">
+                <div class="jc-benefit-icon">🔒</div>
+                <div>
+                    <h4>Fondos protegidos</h4>
+                    <p>Tu dinero vive en un smart contract, no en manos de una sola persona.</p>
+                </div>
+            </div>
+            <div class="jc-benefit">
+                <div class="jc-benefit-icon">👁️</div>
+                <div>
+                    <h4>Totalmente transparente</h4>
+                    <p>Cualquiera puede verificar los movimientos en tiempo real.</p>
+                </div>
+            </div>
+            <div class="jc-benefit">
+                <div class="jc-benefit-icon">⚡</div>
+                <div>
+                    <h4>Pagos automáticos</h4>
+                    <p>El contrato ejecuta los pagos sin intervención humana.</p>
+                </div>
+            </div>
+            <div class="jc-benefit">
+                <div class="jc-benefit-icon">🌐</div>
+                <div>
+                    <h4>Sin fronteras</h4>
+                    <p>Organiza juntas con personas en cualquier lugar del mundo.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== DASHBOARD (visible después de conectar) ===== -->
+    <main class="main-content" id="dashboardSection" style="display: none;">
+
+        <!-- Panel Admin -->
+        <section id="adminPanel" class="wallet-info" style="display:none; margin-bottom: 2rem;">
+            <div class="card-resumen" style="border: 2px solid #ffd700; background: rgba(255, 215, 0, 0.05);">
+                <h3>💎 Panel de Ganancias Admin</h3>
+                <div class="wallet-grid">
+                    <div class="wallet-balance-box">
+                        <small>Ganancias Disponibles (1%)</small>
+                        <p class="monto-destacado" style="color: #ffd700;">
+                            <span id="adminFees">0.00</span> USDC
+                        </p>
+                    </div>
+                    <div class="wallet-address-box" style="display: flex; align-items: center; justify-content: center;">
+                        <button id="withdrawFeesBtn" class="btn-wallet" style="background: #ffd700; color: #000; border: none;">
+                            💰 Cobrar Comisiones
+                        </button>
+                    </div>
+                </div>
+                <p id="adminStatus" class="info-extra" style="text-align: center; font-weight: bold;"></p>
+            </div>
+        </section>
+
+        <!-- Wallet Info -->
+        <section id="walletInfo" class="wallet-info" style="display:none;">
+            <section class="jc-quick-actions">
+                <div class="jc-quick-left">
+                    <h2>Hola 👋 <span id="displayName">...</span></h2>
+                    <p>¿Qué quieres hacer hoy?</p>
+                </div>
+                <div class="jc-quick-buttons">
+                    <button id="crear-junta-hero-btn" class="jc-btn-primary"
+                            data-url="{% url 'crear_junta' %}">
+                        + Crear nueva junta
+                    </button>
+                    <a href="{% url 'unirse' %}" class="jc-btn-outline">
+                        Unirme a una junta
+                    </a>
+                </div>
+            </section>
+
+            <div class="card-resumen">
+                <h3>📋 Resumen de tu Cuenta</h3>
+                <div class="wallet-grid">
+                    <div class="wallet-address-box">
+                        <small>Dirección Conectada</small>
+                        <p id="walletAddress" class="text-mono"></p>
+                    </div>
+                    <div class="wallet-balance-box">
+                        <small>Saldo USDC (Dinero)</small>
+                        <p class="monto-principal"><span id="walletBalance">0.00</span> USDC</p>
+                        <small style="display:block; margin-top:5px; opacity:0.8;">
+                            Gas: <span id="walletEthBalance">0.0000</span> ETH
+                        </small>
+                    </div>
+                </div>
+                <div class="collateral-total-card">
+                    <small>Garantías Bloqueadas</small>
+                    <p class="monto-destacado">
+                        <span id="walletCollateral">0.00</span> USDC
+                    </p>
+                    <p class="info-extra">Estas garantías se devuelven automáticamente al liquidar cada junta.</p>
+                </div>
+            </div>
+
+            <hr class="separator">
+
+            <h4>🔍 Mi Actividad Reciente</h4>
+            <div id="listaDevoluciones" class="historial-container">
+                <div class="text-center">
+                    <p class="loading-text">Buscando tus transacciones en Base Sepolia...</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===== CTA FINAL (visible antes de conectar) ===== -->
+    <section class="jc-cta-section" id="ctaSection">
+        <h2>¿Listo para empezar?</h2>
+        <p>Crea tu junta en menos de un minuto. Sin costo de apertura.</p>
+        <button class="jc-btn-primary jc-btn-lg" id="ctaConnectBtn">
+            Conectar y empezar →
+        </button>
+    </section>
+
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'js/index.js' %}"></script>
+    <script>
+        function toggleLandingSections(connected) {
+            const hero = document.getElementById('heroSection');
+            const stats = document.querySelector('.jc-stats');
+            const steps = document.querySelector('.jc-steps-section');
+            const benefits = document.querySelector('.jc-benefits-section');
+            const cta = document.getElementById('ctaSection');
+            const dashboard = document.getElementById('dashboardSection');
+
+            if (connected) {
+                if (hero) hero.style.display = 'none';
+                if (stats) stats.style.display = 'none';
+                if (steps) steps.style.display = 'none';
+                if (benefits) benefits.style.display = 'none';
+                if (cta) cta.style.display = 'none';
+                if (dashboard) dashboard.style.display = 'block';
+            } else {
+                if (hero) hero.style.display = '';
+                if (stats) stats.style.display = '';
+                if (steps) steps.style.display = '';
+                if (benefits) benefits.style.display = '';
+                if (cta) cta.style.display = '';
+                if (dashboard) dashboard.style.display = 'none';
+            }
+        }
+
+        document.getElementById('ctaConnectBtn')?.addEventListener('click', () => {
+            document.getElementById('connectWalletBtn').click();
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const btn = document.getElementById('connectWalletBtn');
+            if (!btn) return;
+
+            if (window.ethereum) {
+                window.ethereum.request({ method: 'eth_accounts' }).then(accounts => {
+                    if (accounts.length > 0) toggleLandingSections(true);
+                });
+                window.ethereum.on('accountsChanged', accounts => {
+                    toggleLandingSections(accounts.length > 0);
+                });
+            }
+
+            btn.addEventListener('click', () => {
+                setTimeout(() => {
+                    if (btn.textContent.includes('Conectado')) {
+                        toggleLandingSections(true);
+                    }
+                }, 1500);
+            });
+            document.getElementById('crear-junta-hero-btn')?.addEventListener('click', () => {
+            const url = document.getElementById('crear-junta-hero-btn').getAttribute('data-url');
+            if (url) window.location.href = url;
+            });
+            document.getElementById('crear-junta-dashboard-btn')?.addEventListener('click', () => {
+                const url = document.getElementById('crear-junta-dashboard-btn').getAttribute('data-url');
+                if (url) window.location.href = url;
+            });
+        });
+        
+    </script>
+{% endblock %}
+
+

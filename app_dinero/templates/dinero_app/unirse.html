@@ -1,0 +1,74 @@
+{% extends 'dinero_app/base.html' %}
+{% load static %}
+
+{% block title %}JuntaChain | Buscar Junta{% endblock %}
+
+{% block nav_wallet %}
+    <span id="walletAddress" class="jc-wallet-badge">Sin Conectar</span>
+{% endblock %}
+
+{% block content %}
+
+<main style="min-height: 80vh; display: flex; align-items: center; justify-content: center; padding: 3rem 1.5rem; background: var(--bg);">
+    <div style="width: 100%; max-width: 480px;">
+
+        <!-- Tarjeta de búsqueda -->
+        <section style="background: var(--white); border-radius: 20px; padding: 2.5rem; box-shadow: var(--shadow); border: 0.5px solid #dde8d0;">
+
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <div style="width: 56px; height: 56px; background: #EAF3DE; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 24px;">
+                    🔍
+                </div>
+                <h2 style="font-size: 22px; font-weight: 700; color: #1e2a1a; margin-bottom: 0.5rem;">Localizar Junta</h2>
+                <p style="font-size: 14px; color: #4a5e3a;">Ingresa el código único para acceder al dashboard de la junta.</p>
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-size: 12px; font-weight: 600; color: #3B6D11; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.75rem;">
+                    Código de junta
+                </label>
+                <input type="text"
+                       id="inputCodigo"
+                       placeholder="XXXXXX"
+                       maxlength="6"
+                       autocomplete="off"
+                       style="width: 100%; max-width: 300px; margin: 0 auto; display: block; padding: 16px; text-align: center; font-size: 2rem; font-family: 'Courier New', monospace; font-weight: 700; letter-spacing: 10px; text-transform: uppercase; border: 1.5px solid #dde8d0; border-radius: 12px; outline: none; color: #1e2a1a; transition: border-color 0.2s;"
+                       onfocus="this.style.borderColor='#3B6D11'"
+                       onblur="this.style.borderColor='#dde8d0'">
+            </div>
+
+            <button type="button" id="btnBuscarJunta" class="jc-btn-primary" style="width: 100%; padding: 16px; font-size: 15px;">
+                Buscar Junta
+            </button>
+        </section>
+
+        <!-- Preview resultado -->
+        <div id="previewJunta" style="display: none; margin-top: 1.5rem; background: var(--white); border-radius: 20px; padding: 2rem; box-shadow: var(--shadow); border: 0.5px solid #dde8d0; border-top: 4px solid #3B6D11;">
+
+            <div style="text-align: center; margin-bottom: 1.5rem;">
+                <div style="font-size: 32px; margin-bottom: 0.5rem;">✅</div>
+                <h3 style="font-size: 18px; font-weight: 700; color: #1e2a1a;">Junta Encontrada</h3>
+            </div>
+
+            <div id="infoResumen" style="background: #f6f8fa; border: 0.5px solid #dde8d0; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem;">
+            </div>
+
+            <button id="btnConfirmarUnirse" class="jc-btn-primary" style="width: 100%; padding: 16px; font-size: 15px;">
+                Ver Detalles y Participar →
+            </button>
+
+            <p style="text-align: center; font-size: 12px; color: #4a5e3a; margin-top: 0.75rem;">
+                Se requiere USDC en Base Sepolia para participar.
+            </p>
+        </div>
+
+    </div>
+</main>
+
+{% endblock %}
+
+{% block scripts %}
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.7.0/dist/ethers.umd.min.js"></script>
+    {#<script src="{% static 'js/privy-auth.js' %}"></script>#}
+    <script src="{% static 'js/unirse.js' %}"></script>
+{% endblock %}

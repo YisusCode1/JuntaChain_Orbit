@@ -1,0 +1,80 @@
+# ========================
+# Python & Django
+# ========================
+__pycache__/
+*.py[cod]
+*$py.class
+env/
+venv/
+ENV/
+*.log
+*.sqlite3
+db.sqlite3
+media/
+staticfiles/
+local_settings.py
+
+# ========================
+# Blockchain & Smart Contracts (Fase 2)
+# ========================
+# Evita subir los archivos compilados de Solidity (artifacts) 
+# que generan Remix o scripts de compilación locales
+artifacts/
+cache/
+/contracts/*.json
+!/contracts/*.sol
+# Si usas Brownie, Hardhat o Foundry:
+build/
+out/
+broadcast/
+
+# ========================
+# Environment / Secrets (CRÍTICO)
+# ========================
+.env
+*.env
+.env.*
+# Archivos específicos de wallets o backups de llaves
+*.key
+*.pem
+secrets.json
+
+# ========================
+# Logs y Archivos de Depuración
+# ========================
+pagos.juntas.log
+*.bak
+*.swp
+debug.log
+
+# ========================
+# IDEs / Editors
+# ========================
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# ========================
+# Node / JS
+# ========================
+node_modules/
+package-lock.json
+npm-debug.log
+
+# ========================
+# OS / System
+# ========================
+.DS_Store
+Thumbs.db
+
+# Archivos de texto que podrían contener llaves o notas privadas
+keys.txt
+llaves.txt
+passwords.txt
+private_key.txt
+
+# Foundry
+contracts/lib/
+contracts/out/
+contracts/cache/

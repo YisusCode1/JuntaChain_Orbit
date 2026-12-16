@@ -1,0 +1,97 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}JuntaChain{% endblock %}</title>
+    {#<link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">#}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    {% csrf_token %}
+
+    <!-- ===== NAV ===== -->
+    <header class="jc-nav">
+        <div class="jc-nav-logo">
+            <div class="jc-logo-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2L2 7l10 5 10-5-10-5M2 17l10 5 10-5M2 12l10 5 10-5"/>
+                </svg>
+            </div>
+            JuntaChain
+        </div>
+
+        <nav id="menu" class="jc-nav-links">
+            <a href="/">Inicio</a>
+            <a href="{% url 'crear_junta' %}">Crear Junta</a>
+            <a href="{% url 'unirse' %}" class="jc-nav-cta">Unirse</a>
+        </nav>
+
+        <div class="wallet-container">
+            {% block nav_wallet %}
+            <button id="connectWalletBtn" class="jc-btn-connect">
+                Conectar Wallet
+            </button>
+            {% endblock %}
+        </div>
+    </header>
+
+    <!-- ===== CONTENIDO DE CADA PÁGINA ===== -->
+    {% block content %}{% endblock %}
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="jc-footer">
+        <div class="jc-footer-grid">
+            <div class="jc-footer-brand">
+                <div class="jc-nav-logo" style="font-size: 15px;">
+                    <div class="jc-logo-icon" style="width: 28px; height: 28px; border-radius: 8px;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;">
+                            <path d="M12 2L2 7l10 5 10-5-10-5M2 17l10 5 10-5M2 12l10 5 10-5"/>
+                        </svg>
+                    </div>
+                    JuntaChain
+                </div>
+                <p>La junta de siempre, ahora segura y digital para todos en Perú.</p>
+            </div>
+            <div class="jc-footer-col">
+                <h5>Producto</h5>
+                <a href="/">Cómo funciona</a>
+                <a href="{% url 'crear_junta' %}">Crear junta</a>
+                <a href="{% url 'unirse' %}">Unirse a una junta</a>
+            </div>
+            <div class="jc-footer-col">
+                <h5>Soporte</h5>
+                <a href="#">Preguntas frecuentes</a>
+                <a href="#">Términos de uso</a>
+                <a href="#">Contacto</a>
+            </div>
+        </div>
+        <div class="jc-footer-bottom">
+            <p>© 2026 JuntaChain. Todos los derechos reservados.</p>
+            <div class="jc-footer-status">
+                <span class="jc-status-dot"></span>
+                Red Base — operando con normalidad
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts base -->
+    <script>
+        window.PRIVY_APP_ID = "{{ privy_app_id }}";
+        window.PRIVY_CLIENT_ID = "{{ privy_client_id }}";
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.7.0/dist/ethers.umd.min.js"></script>
+    <script type="module">
+        import Privy, { LocalStorage, getUserEmbeddedEthereumWallet, getEntropyDetailsFromUser } from "https://esm.sh/@privy-io/js-sdk-core@latest";
+        window.Privy = Privy;
+        window.PrivyLocalStorage = LocalStorage;
+        window.getUserEmbeddedEthereumWallet = getUserEmbeddedEthereumWallet;
+        window.getEntropyDetailsFromUser = getEntropyDetailsFromUser;
+    </script>
+    <script type="module" src="{% static 'js/privy-auth.js' %}"></script>
+    <script src="{% static 'js/index.js' %}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

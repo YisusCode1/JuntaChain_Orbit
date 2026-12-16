@@ -1,0 +1,83 @@
+{% extends 'dinero_app/base.html' %}
+{% load static %}
+
+{% block title %}JuntaChain | Crear Nueva Junta{% endblock %}
+
+{% block nav_wallet %}
+    <span id="walletAddress" class="jc-wallet-badge">Sin Conectar</span>
+{% endblock %}
+
+{% block content %}
+
+<main class="jc-form-page">
+    <div class="jc-form-container">
+        <section class="jc-form-card">
+
+            <div class="jc-form-header">
+                <div class="jc-form-icon">🚀</div>
+                <h2 class="jc-form-title">Crear Nueva Junta</h2>
+                <p class="jc-form-subtitle">Configura las reglas de tu grupo de ahorro descentralizado.</p>
+                <hr class="jc-form-divider">
+            </div>
+
+            <form id="crearJuntaForm">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label class="jc-label">
+                        Número de participantes <span>(3-10)</span>
+                    </label>
+                    <input type="number" id="numero_participantes" name="numero_participantes"
+                           min="3" max="10" value="5" class="input-text" required>
+                    <small class="jc-input-hint">Define cuántas personas integrarán el grupo.</small>
+                </div>
+
+                <div class="form-group">
+                    <label class="jc-label">
+                        Aporte mensual por persona <span>(USDC)</span>
+                    </label>
+                    <input type="number" id="cantidad_aporte" name="cantidad_aporte"
+                           step="0.01" min="1" placeholder="Ej: 100.00" class="input-text" required>
+                    <div class="jc-valor-box">
+                        <span>Valor en cuenta: <strong><span id="aporteUSD">$0.00 USD</span></strong></span>
+                        <br>
+                        <small>1 USDC = 1 USD (Stablecoin en Base).</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="jc-label">Tu turno de cobro (Mes)</label>
+                    <select id="mes_ganador_organizador" name="mes_ganador_organizador" class="input-text" required></select>
+                </div>
+
+                <div class="jc-garantia-box">
+                    <small>Garantía total a depositar</small>
+                    <p class="jc-garantia-monto">
+                        <span id="totalColateral">0.00</span> USDC
+                    </p>
+                    <p class="jc-garantia-formula">
+                        Fórmula: (Aporte × N participantes) + 1% de comisión.
+                    </p>
+                </div>
+
+                <input type="hidden" id="direccion_organizador" name="direccion_organizador">
+
+                <div class="jc-nota-box">
+                    💡 <strong>Nota:</strong> Al crear la junta, tú eres el organizador. El sistema calculará tu descuento de socio automáticamente en cada aporte mensual.
+                </div>
+
+                <button type="button" id="btnCrearJunta" class="jc-btn-primary jc-btn-full" disabled>
+                    🚀 Crear Mesa de Ahorro
+                </button>
+            </form>
+
+            <div id="resultado" class="jc-resultado"></div>
+        </section>
+    </div>
+</main>
+
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'js/crear_junta.js' %}"></script>
+{% endblock %}

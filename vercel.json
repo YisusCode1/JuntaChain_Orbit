@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "junta_dinero/wsgi.py",
+      "use": "@vercel/python",
+      "config": { "maxLambdaSize": "15mb" }
+    },
+    {
+      "src": "staticfiles/**",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/static/(.*)",
+      "dest": "/staticfiles/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "junta_dinero/wsgi.py"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/procesar-penalizaciones",
+      "schedule": "0 * * * *"
+    }
+  ]
+}

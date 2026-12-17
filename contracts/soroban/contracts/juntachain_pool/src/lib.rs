@@ -1,4 +1,8 @@
 #![no_std]
+pub mod errors;
+pub mod math;
+pub mod types;
+
 use soroban_sdk::{contract, contractimpl, Env};
 
 #[contract]
@@ -6,21 +10,16 @@ pub struct JuntaChainPool;
 
 #[contractimpl]
 impl JuntaChainPool {
-    pub fn version(_env: Env) -> u32 {
-        1
-    }
+    pub fn version(_env: Env) -> u32 { 1 }
 }
 
 #[cfg(test)]
 mod test {
     use super::*;
-    use soroban_sdk::Env;
-
     #[test]
     fn test_version() {
         let env = Env::default();
-        let contract_id = env.register(JuntaChainPool, ());
-        let client = JuntaChainPoolClient::new(&env, &contract_id);
-        assert_eq!(client.version(), 1);
+        let id = env.register(JuntaChainPool, ());
+        assert_eq!(JuntaChainPoolClient::new(&env, &id).version(), 1);
     }
 }

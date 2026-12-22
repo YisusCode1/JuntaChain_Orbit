@@ -15,4 +15,6 @@ urlpatterns = [
     path("api/liquidar_ronda/<str:codigo>/", views.api_liquidar_ronda, name="api_liquidar_ronda"),
     path("api/mi_historial/", views.api_mi_historial, name="api_mi_historial"),
     path("api/cron/liquidar-ronda/", views.cron_liquidar_ronda, name="cron_liquidar_ronda"),
+    path("api/stellar/preparar_tx/", views.api_stellar_preparar_tx, name="api_stellar_preparar_tx"),
+    path("api/stellar/enviar_tx/", views.api_stellar_enviar_tx, name="api_stellar_enviar_tx"),
 ]

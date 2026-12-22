@@ -1,35 +1,36 @@
+from django.views.decorators.http import require_POST
+import logging
 import logging
 import json
 import os
 import random
 import string
 import requests
-from web3 import Web3
 from decimal import Decimal
+from datetime import timedelta
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse, HttpResponseForbidden
 from django.views.decorators.csrf import csrf_exempt
 from django.core.management import call_command
 from django.utils import timezone
-from datetime import timedelta
 from django.db import transaction
 from django.conf import settings
 from django.core.cache import cache
+
 from .models import Junta, Participante
-from .utils import (procesar_pago_blockchain, liquidar_todos_los_colaterales, obtener_contrato, procesar_devolucion_colateral, cobrar_ganancias_admin, calcular_monto_ganador_con_descuento)
+
+from .utils import (
+    procesar_pago_blockchain,
+    liquidar_todos_los_colaterales,
+    procesar_devolucion_colateral,
+    cobrar_ganancias_admin,
+    calcular_monto_ganador_con_descuento,
+    crear_junta_blockchain,
+    get_stellar_client,
+)
 
 logger = logging.getLogger(__name__)
-
-# Conectamos a Scroll usando el RPC definido en settings
-web3 = Web3(Web3.HTTPProvider(settings.RPC_URL))
-
-# Esto resuelve el error de "admin_account is not defined"
-try:
-    # Usamos ADMIN_PRIVATE_KEY que definimos en settings.py
-    admin_account = web3.eth.account.from_key(settings.ADMIN_PRIVATE_KEY)
-except Exception as e:
-    logger.error(f"Error cargando admin_account: {e}")
-    admin_account = None
 
 # --- VISTAS HTML ---
 def index(request):
@@ -87,35 +88,36 @@ def ver_junta(request, codigo):
     participante_meses = {}
 
     for p in participantes:
-        addr_lower = p.direccion.lower()
+        addr_upper = p.direccion.upper()
         lista_participantes_detalle.append({
-            "direccion": addr_lower,
+            "direccion": addr_upper,
             "pago_colateral": p.pago_colateral,
             "pago_aporte_mes_actual": p.pago_aporte_mes_actual,
             "mes_elegido": p.mes_elegido,
-            "elegible_interes": p.elegible_interes 
+            "elegible_interes": p.elegible_interes,
         })
         meses_ocupados.append(p.mes_elegido)
-        participante_meses[addr_lower] = p.mes_elegido
+        participante_meses[addr_upper] = p.mes_elegido
 
     # 5. Estructura de datos para JS (Frontend)
     junta_data = {
         "id": junta.id,
+        "blockchain_id": junta.blockchain_id,
         "codigo": junta.codigo,
         "estado": junta.estado,
         "cantidad_aporte": str(junta.cantidad_aporte),
         "numero_participantes": junta.numero_participantes,
-        "contract_address": settings.ADMINPOOL_ADDRESS,
+        "contract_address": settings.STELLAR_CONTRACT_ID,
+        "token_id": settings.STELLAR_TOKEN_ID,
         "mes_actual": junta.mes_actual,
         "mes_ganador_organizador": junta.mes_ganador_organizador,
         "fecha_inicio_activa": junta.fecha_inicio_activa.isoformat() if junta.fecha_inicio_activa else None,
-        "direccion_organizador": junta.direccion_organizador.lower(),
+        "direccion_organizador": junta.direccion_organizador.upper(),
         "participantes": lista_participantes_detalle,
         "meses_ocupados": meses_ocupados,
         "participante_meses": participante_meses,
         "eth_price_usd": eth_price,
-        # Importante para que el organizador vea cuánto recibirá con el descuento aplicado
-        "monto_payout_esperado": str(monto_payout_actual), 
+        "monto_payout_esperado": str(monto_payout_actual),
         "simbolo_moneda": "USDC",
     }
 
@@ -154,16 +156,19 @@ def api_crear_junta(request):
         except (ValueError, TypeError, KeyError):
             return JsonResponse({"status": "error", "message": "Datos numéricos inválidos o incompletos"}, status=400)
 
+        if monto_aporte < Decimal("3") or monto_aporte > Decimal("60"):
+            return JsonResponse({"status": "error", "message": "El aporte debe estar entre 3 y 60 USDC."}, status=400)
+
         if mes_organizador > num_participantes or mes_organizador < 1:
             return JsonResponse({"status": "error", "message": "Mes de organizador fuera de rango"}, status=400)
 
-        direccion_org = data['direccion_organizador'].lower().strip()
+        direccion_org = data['direccion_organizador'].upper().strip()
 
         # --- 2. GENERACIÓN DE CÓDIGO ÚNICO ---
         while True:
             codigo = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
             if not Junta.objects.filter(codigo=codigo).exists():
-                break
+                break        
         
         # --- 3. PERSISTENCIA ATÓMICA ---
         with transaction.atomic():
@@ -175,30 +180,34 @@ def api_crear_junta(request):
                 mes_ganador_organizador=mes_organizador,
                 estado="ABIERTA",
                 mes_actual=1,
-                contract_address=settings.ADMINPOOL_ADDRESS
+                contract_address=settings.STELLAR_CONTRACT_ID,
             )
-            
-            # Sincronizamos ID interno con el que usará el Smart Contract
-            nueva_junta.blockchain_id = nueva_junta.id
-            nueva_junta.save()
 
-            # Registramos al organizador (su colateral se confirma en el siguiente paso vía web3)
+            # Crea la junta en Soroban y guarda su blockchain_id real
+            ok_chain, res_chain = crear_junta_blockchain(nueva_junta)
+            if not ok_chain:
+                raise RuntimeError(f"Error creando junta en Soroban: {res_chain}")
+
+            # Registramos al organizador (su colateral se confirma en el siguiente paso vía Stellar)
             Participante.objects.create(
                 junta=nueva_junta,
                 direccion=direccion_org,
                 mes_elegido=mes_organizador,
-                pago_colateral=False, 
-                elegible_interes=True, # Inicia apto para Bono TREA
-                cuotas_pagadas=0
+                pago_colateral=False,
+                elegible_interes=True,
+                cuotas_pagadas=0,
             )
 
-        logger.info(f"✅ Junta {codigo} creada por {direccion_org}")
+        logger.info(
+            f"✅ Junta {codigo} creada por {direccion_org} | Soroban ID={nueva_junta.blockchain_id}"
+        )
 
         return JsonResponse({
-            "status": "ok", 
-            "codigo": codigo, 
+            "status": "ok",
+            "codigo": codigo,
             "junta_id": nueva_junta.id,
-            "monto_aporte": str(monto_aporte)
+            "blockchain_id": nueva_junta.blockchain_id,
+            "monto_aporte": str(monto_aporte),
         })
 
     except json.JSONDecodeError:
@@ -237,7 +246,7 @@ def confirmar_pago_colateral(request):
         print("📦 Datos recibidos:", data)
 
         junta_id = data.get('junta_id')
-        wallet_addr = data.get('wallet', '').lower().strip()
+        wallet_addr = data.get('wallet', '').upper().strip()
         mes_raw = data.get('mes_elegido')
 
         print(f"junta_id: {junta_id}, wallet: {wallet_addr}, mes: {mes_raw}")
@@ -251,21 +260,18 @@ def confirmar_pago_colateral(request):
         with transaction.atomic():
             junta = Junta.objects.select_for_update().get(id=junta_id)
             print(f"✅ Junta encontrada: {junta.codigo} | Estado: {junta.estado} | blockchain_id: {junta.blockchain_id}")
-
-            # ✅ VALIDACIÓN 1 — Verificar colateral en blockchain
+        
+            # ✅ VALIDACIÓN 1 — Verificar colateral en Soroban
             try:
                 if junta.blockchain_id:
-                    from .blockchain_utils import get_blockchain_connection
-                    w3 = get_blockchain_connection()
-                    contract = w3.eth.contract(
-                        address=settings.ADMINPOOL_ADDRESS,
-                        abi=settings.ADMINPOOL_ABI
+                    client = get_stellar_client()
+                    estado_p = client.get_participant(
+                        int(junta.blockchain_id), wallet_addr
                     )
-                    colateral_onchain = contract.functions.colateralOf(
-                        int(junta.blockchain_id),
-                        w3.to_checksum_address(wallet_addr)
-                    ).call()
-                    print(f"🔗 Colateral on-chain: {colateral_onchain}")
+                    colateral_onchain = (
+                        int(estado_p.get("collateral_balance", 0)) if estado_p else 0
+                    )
+                    print(f"🔗 Colateral on-chain (stroops): {colateral_onchain}")
                 else:
                     colateral_onchain = 0
                     print("⚠️ blockchain_id es None — saltando verificación on-chain")
@@ -391,7 +397,7 @@ def confirmar_pago_aporte(request):
     try:
         data = json.loads(request.body)
         junta_id = data.get('junta_id')
-        wallet_addr = data.get('wallet', '').lower().strip()
+        wallet_addr = data.get('wallet', '').upper().strip()
 
         if not junta_id or not wallet_addr:
             return JsonResponse({"status": "error", "message": "Datos incompletos."}, status=400)
@@ -407,31 +413,28 @@ def confirmar_pago_aporte(request):
                     "message": "Ya realizaste el aporte de este mes."
                 }, status=400)
 
-            # ✅ VALIDACIÓN 2 — Verificar en blockchain
+            # ✅ VALIDACIÓN 2 — Verificar estado en Soroban
             try:
-                from .blockchain_utils import get_blockchain_connection
-                w3 = get_blockchain_connection()
-                contract = w3.eth.contract(
-                    address=settings.ADMINPOOL_ADDRESS,
-                    abi=settings.ADMINPOOL_ABI
-                )
-                fondo_actual = contract.functions.fondoAportes(
-                    int(junta.blockchain_id)
-                ).call()
-                fondo_anterior = int(participante.cuotas_pagadas) * int(junta.cantidad_aporte * Decimal("1000000"))
-                aporte_onchain = fondo_actual > fondo_anterior
+                if junta.blockchain_id:
+                    client = get_stellar_client()
+                    estado_p = client.get_participant(
+                        int(junta.blockchain_id), participante.direccion
+                    )
+                    rounds_paid = int(estado_p.get("rounds_paid", 0)) if estado_p else 0
+                    aporte_onchain = rounds_paid >= int(junta.mes_actual)
+                else:
+                    aporte_onchain = False
             except Exception as e:
                 logger.error(f"Error verificando aporte on-chain: {str(e)}")
                 aporte_onchain = False
 
             if aporte_onchain:
-                # Ya pagó en blockchain — sincronizamos Django y bloqueamos
                 participante.pago_aporte_mes_actual = True
                 participante.save()
                 return JsonResponse({
-                    "status": "error",
-                    "message": "Ya realizaste el aporte de este mes."
-                }, status=400)
+                    "status": "ok",
+                    "message": "Aporte verificado on-chain y confirmado.",
+                })
 
             # ✅ VALIDACIÓN 3 — Junta debe estar activa
             if junta.estado != "ACTIVA":
@@ -507,11 +510,6 @@ def api_liquidar_ronda(request, codigo):
                 # Regla V2.6: Devolución de colaterales + Bono TREA (Intereses acumulados)
                 resumen_cierre = liquidar_todos_los_colaterales(junta)
                 
-                # Retiro de fee de administración (1% USDC)
-                try:
-                    cobrar_ganancias_admin()
-                except Exception as e:
-                    logger.error(f"Error retirando ganancias admin: {e}")
 
             junta.save()
 
@@ -529,7 +527,7 @@ def api_liquidar_ronda(request, codigo):
 
 @csrf_exempt
 def api_mi_historial(request):
-    wallet = request.GET.get('wallet', '').lower()
+    wallet = request.GET.get('wallet', '').upper().strip()
     
     if not wallet:
         return JsonResponse({"status": "ok", "juntas": []})
@@ -543,7 +541,7 @@ def api_mi_historial(request):
             # Determinamos si recibió el pozo (ganador) basándonos en pool_cobrado
             # o si es el organizador en su mes asignado
             es_ganador = p.pool_cobrado or (
-                p.direccion.lower() == p.junta.direccion_organizador.lower() and 
+                p.direccion.upper() == p.junta.direccion_organizador.upper() and
                 p.junta.mes_actual == p.junta.mes_ganador_organizador
             )
 
@@ -578,3 +576,49 @@ def cron_liquidar_ronda(request):
 
     call_command("liquidar_ronda")
     return JsonResponse({"status": "ok"})
+
+
+@csrf_exempt
+@require_POST
+def api_stellar_preparar_tx(request):
+    try:
+        data = json.loads(request.body or "{}")
+        tipo = (data.get("tipo") or "").upper()
+        blockchain_id = int(data.get("blockchain_id"))
+        wallet = (data.get("wallet") or "").strip().upper()
+
+        if not wallet.startswith("G"):
+            return JsonResponse({"status": "error", "message": "Dirección Stellar inválida."}, status=400)
+
+        from .utils import get_stellar_client
+        client = get_stellar_client()
+
+        if tipo == "COLATERAL":
+            xdr = client.build_join_junta_xdr(blockchain_id, wallet)
+        elif tipo == "APORTE":
+            xdr = client.build_pay_round_xdr(blockchain_id, wallet)
+        else:
+            return JsonResponse({"status": "error", "message": f"Tipo inválido: {tipo}"}, status=400)
+
+        return JsonResponse({"status": "ok", "xdr": xdr})
+    except Exception as e:
+        logger.error(f"❌ Error en api_stellar_preparar_tx: {e}")
+        return JsonResponse({"status": "error", "message": str(e)}, status=500)
+
+
+@csrf_exempt
+@require_POST
+def api_stellar_enviar_tx(request):
+    try:
+        data = json.loads(request.body or "{}")
+        signed_xdr = (data.get("signed_xdr") or "").strip()
+        if not signed_xdr:
+            return JsonResponse({"status": "error", "message": "Falta signed_xdr."}, status=400)
+
+        from .utils import get_stellar_client
+        client = get_stellar_client()
+        tx_hash, _ = client.submit_signed_xdr(signed_xdr)
+        return JsonResponse({"status": "ok", "tx_hash": tx_hash})
+    except Exception as e:
+        logger.error(f"❌ Error en api_stellar_enviar_tx: {e}")
+        return JsonResponse({"status": "error", "message": str(e)}, status=500)

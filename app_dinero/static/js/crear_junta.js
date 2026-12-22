@@ -1,65 +1,72 @@
 /**
- * crear_junta.js - Versión USDC (Base Sepolia)
+ * crear_junta.js - Versión USDC (Stellar Soroban Testnet)
  * 1 USDC = 1 USD fijo.
  */
 
 let organizerAddress = null;
-const BASE_SEPOLIA_CHAIN_ID = "0x14a34"; 
 
-// 1. Verificación de Red
-async function checkNetwork() {
-    const chainId = await window.ethereum.request({ method: 'eth_chainId' });
-    if (chainId !== BASE_SEPOLIA_CHAIN_ID) {
-        alert("⚠️ Cambia tu red a Base Sepolia.");
-        return false;
+function setConnectedWallet(address) {
+    if (!address) return;
+    organizerAddress = address.trim().toUpperCase();
+
+    const walletDisplay = document.getElementById("walletAddress");
+    if (walletDisplay) {
+        walletDisplay.textContent = `${organizerAddress.slice(0, 6)}...${organizerAddress.slice(-4)}`;
+        walletDisplay.classList.add("connected");
     }
-    return true;
+
+    const btnCrear = document.getElementById("btnCrearJunta");
+    if (btnCrear) {
+        btnCrear.disabled = false;
+    }
 }
 
 async function autoConnectWallet() {
-    if (!window.ethereum) return;
+    if (!window.StellarWallet) return;
     try {
-        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
-        if (accounts.length > 0) {
-            organizerAddress = accounts[0];
-            const walletDisplay = document.getElementById("walletAddress");
-            if (walletDisplay) {
-                walletDisplay.textContent = `${organizerAddress.substring(0, 6)}...${organizerAddress.substring(38)}`;
-                walletDisplay.classList.add("connected");
-            }
-            document.getElementById("btnCrearJunta").disabled = false;
+        const addr = window.StellarWallet.getAddress();
+        if (addr) {
+            setConnectedWallet(addr);
         }
-    } catch (err) { console.error("Error reconexión:", err); }
+    } catch (err) {
+        console.error("Error reconexión Stellar:", err);
+    }
 }
 
-// 2. Cálculos dinámicos (USDC es 1:1 con USD)
+// 1. Cálculos dinámicos (USDC es 1:1 con USD)
 function actualizarCalculos() {
     const numInput = document.getElementById("numero_participantes");
     const aporteInput = document.getElementById("cantidad_aporte");
-    
+
     const num = parseInt(numInput.value || 0);
     const aporte = parseFloat(aporteInput.value || 0);
 
-    // En USDC, el aporte es directamente el valor en USD
     const spanUSD = document.getElementById("aporteUSD");
-    if (aporte > 0) {
+    if (spanUSD && aporte > 0) {
         spanUSD.textContent = `$${aporte.toFixed(2)} USD`;
     }
 
     // Colateral en USDC: (Aporte * N) + 1%
     const spanColateral = document.getElementById("totalColateral");
-    if (num >= 3 && aporte > 0) {
-        const total = (aporte * num) * 1.01;
-        // Mostramos 2 decimales para USDC por estética, aunque internamente use 6
-        spanColateral.textContent = total.toFixed(2);
-    } else {
-        spanColateral.textContent = "0.00";
+    if (spanColateral) {
+        if (num >= 3 && aporte > 0) {
+            const total = (aporte * num) * 1.01;
+            spanColateral.textContent = total.toFixed(2);
+        } else {
+            spanColateral.textContent = "0.00";
+        }
     }
 }
 
-// 3. Init & Events
+// 2. Init & Events
 document.addEventListener("DOMContentLoaded", async () => {
     await autoConnectWallet();
+
+    window.addEventListener("stellar:connected", (e) => {
+        if (e.detail && e.detail.address) {
+            setConnectedWallet(e.detail.address);
+        }
+    });
 
     const inputParticipantes = document.getElementById("numero_participantes");
     const inputAporte = document.getElementById("cantidad_aporte");
@@ -72,20 +79,28 @@ document.addEventListener("DOMContentLoaded", async () => {
         for (let i = 1; i <= num; i++) {
             const opt = document.createElement("option");
             opt.value = i;
-            opt.textContent = `Mes ${i} ${i === 1 ? '🥇' : ''}`;
+            opt.textContent = `Mes ${i} ${i === 1 ? "🥇" : ""}`;
             selectMes.appendChild(opt);
         }
         actualizarCalculos();
     });
 
     inputAporte.addEventListener("input", actualizarCalculos);
-    inputParticipantes.dispatchEvent(new Event('input'));
+    inputParticipantes.dispatchEvent(new Event("input"));
 
-    // 4. Envío al Backend
+    // 3. Envío al Backend
     btnCrear.addEventListener("click", async () => {
         const resDiv = document.getElementById("resultado");
-        const isCorrectNetwork = await checkNetwork();
-        if (!isCorrectNetwork) return;
+
+        if (!organizerAddress && window.StellarWallet) {
+            try {
+                const addr = await window.StellarWallet.connect();
+                setConnectedWallet(addr);
+            } catch (err) {
+                alert(err.message || "Conecta tu wallet primero.");
+                return;
+            }
+        }
 
         if (!organizerAddress) {
             alert("Conecta tu wallet primero.");
@@ -99,28 +114,27 @@ document.addEventListener("DOMContentLoaded", async () => {
             const payload = {
                 numero_participantes: parseInt(inputParticipantes.value),
                 mes_ganador_organizador: parseInt(selectMes.value),
-                cantidad_aporte: inputAporte.value, // Django lo recibirá como string/decimal
-                direccion_organizador: organizerAddress.toLowerCase()
+                cantidad_aporte: inputAporte.value,
+                direccion_organizador: organizerAddress.toUpperCase(),
             };
 
             const response = await fetch("/api/crear_junta/", {
                 method: "POST",
-                headers: { 
-                    "Content-Type": "application/json", 
-                    "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value 
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value,
                 },
-                body: JSON.stringify(payload)
+                body: JSON.stringify(payload),
             });
 
             const data = await response.json();
 
             if (data.status === "ok") {
                 resDiv.innerHTML = `<div class='alert alert-success'>✅ Mesa creada con éxito.</div>`;
-                setTimeout(() => window.location.href = `/junta/${data.codigo}/`, 1000);
+                setTimeout(() => (window.location.href = `/junta/${data.codigo}/`), 1000);
             } else {
                 throw new Error(data.message || "Error al crear");
             }
-
         } catch (err) {
             resDiv.innerHTML = `<div class='alert alert-danger'>❌ ${err.message}</div>`;
             btnCrear.disabled = false;
@@ -128,39 +142,3 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     });
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

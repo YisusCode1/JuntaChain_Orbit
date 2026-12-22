@@ -10,13 +10,52 @@ use soroban_sdk::{contract, contractimpl, token, Address, Env, Vec};
 use crate::errors::Error;
 use crate::types::{Junta, JuntaStatus, ParticipantState};
 
+fn settle_collateral(env: &Env, junta_id: u64, participant: &Address) -> Result<i128, Error> {
+    let mut junta = storage::get_junta(env, junta_id)?;
+    if junta.status != JuntaStatus::Completed {
+        return Err(Error::InvalidStatus);
+    }
+
+    let mut state = storage::get_participant(env, junta_id, participant)?;
+    if state.collateral_returned {
+        return Err(Error::CollateralAlreadyReturned);
+    }
+
+    let mut total_return = state.collateral_balance;
+    if state.default_count == 0 && state.rounds_paid == junta.max_participants {
+        let bonus = math::calc_compliance_bonus(
+            junta.contribution_amount,
+            junta.max_participants,
+        )?;
+        junta.spread_pool = junta
+            .spread_pool
+            .checked_sub(bonus)
+            .ok_or(Error::MathOverflow)?;
+        total_return = total_return
+            .checked_add(bonus)
+            .ok_or(Error::MathOverflow)?;
+    }
+
+    state.collateral_balance = 0;
+    state.collateral_returned = true;
+
+    if total_return > 0 {
+        let token_client = token::Client::new(env, &junta.token);
+        token_client.transfer(&env.current_contract_address(), participant, &total_return);
+    }
+
+    storage::save_participant(env, junta_id, participant, &state);
+    storage::save_junta(env, &junta);
+    Ok(total_return)
+}
+
 #[contract]
 pub struct JuntaChainPool;
 
 #[contractimpl]
 impl JuntaChainPool {
     pub fn version(_env: Env) -> u32 {
-        1
+        2
     }
 
     pub fn initialize(env: Env, admin: Address, treasury: Address) -> Result<(), Error> {
@@ -220,43 +259,13 @@ impl JuntaChainPool {
 
     pub fn claim_collateral(env: Env, junta_id: u64, participant: Address) -> Result<i128, Error> {
         participant.require_auth();
+        settle_collateral(&env, junta_id, &participant)
+    }
 
-        let mut junta = storage::get_junta(&env, junta_id)?;
-        if junta.status != JuntaStatus::Completed {
-            return Err(Error::InvalidStatus);
-        }
-
-        let mut state = storage::get_participant(&env, junta_id, &participant)?;
-        if state.collateral_returned {
-            return Err(Error::CollateralAlreadyReturned);
-        }
-
-        let mut total_return = state.collateral_balance;
-        if state.default_count == 0 && state.rounds_paid == junta.max_participants {
-            let bonus = math::calc_compliance_bonus(
-                junta.contribution_amount,
-                junta.max_participants,
-            )?;
-            junta.spread_pool = junta
-                .spread_pool
-                .checked_sub(bonus)
-                .ok_or(Error::MathOverflow)?;
-            total_return = total_return
-                .checked_add(bonus)
-                .ok_or(Error::MathOverflow)?;
-        }
-
-        state.collateral_balance = 0;
-        state.collateral_returned = true;
-
-        if total_return > 0 {
-            let token_client = token::Client::new(&env, &junta.token);
-            token_client.transfer(&env.current_contract_address(), &participant, &total_return);
-        }
-
-        storage::save_participant(&env, junta_id, &participant, &state);
-        storage::save_junta(&env, &junta);
-        Ok(total_return)
+    pub fn return_collateral(env: Env, junta_id: u64, participant: Address) -> Result<i128, Error> {
+        let admin = storage::get_admin(&env)?;
+        admin.require_auth();
+        settle_collateral(&env, junta_id, &participant)
     }
 
     pub fn withdraw_treasury(env: Env, junta_id: u64) -> Result<i128, Error> {
@@ -359,7 +368,7 @@ mod test {
     fn test_version() {
         let env = Env::default();
         let id = env.register(JuntaChainPool, ());
-        assert_eq!(JuntaChainPoolClient::new(&env, &id).version(), 1);
+        assert_eq!(JuntaChainPoolClient::new(&env, &id).version(), 2);
     }
 
     #[test]
@@ -436,7 +445,7 @@ mod test {
         client.join_junta(&junta_id, &p2);
         client.join_junta(&junta_id, &p3);
 
-        // Ronda 1: todos pagan puntual -> gana p1 (141.90 USDC)
+        // Ronda 1
         client.pay_round(&junta_id, &p1);
         client.pay_round(&junta_id, &p2);
         assert_eq!(
@@ -446,7 +455,7 @@ mod test {
         client.pay_round(&junta_id, &p3);
         assert_eq!(client.distribute_pot(&junta_id, &p1), 141_9000000);
 
-        // Ronda 2: p1 y p2 pagan, p3 cae en morosidad -> gana p2 (142.80 USDC)
+        // Ronda 2 (p3 moroso)
         client.pay_round(&junta_id, &p1);
         client.pay_round(&junta_id, &p2);
         client.compensate_default(&junta_id, &p3);
@@ -456,29 +465,69 @@ mod test {
         );
         assert_eq!(client.distribute_pot(&junta_id, &p2), 142_8000000);
 
-        // Ronda 3: todos pagan -> gana p3 (143.70 USDC) y la junta cierra
+        // Ronda 3
         client.pay_round(&junta_id, &p1);
         client.pay_round(&junta_id, &p2);
         client.pay_round(&junta_id, &p3);
         assert_eq!(client.distribute_pot(&junta_id, &p3), 143_7000000);
         assert_eq!(client.get_junta(&junta_id).status, JuntaStatus::Completed);
 
-        // No se puede retirar treasury antes de devolver colaterales
         assert_eq!(
             client.try_withdraw_treasury(&junta_id),
             Err(Ok(Error::InvalidStatus))
         );
 
-        // Liquidación de colaterales: p1 y p2 con bono (151.6875), p3 sin bono (101.00)
         assert_eq!(client.claim_collateral(&junta_id, &p1), 151_6875000);
         assert_eq!(client.claim_collateral(&junta_id, &p2), 151_6875000);
         assert_eq!(client.claim_collateral(&junta_id, &p3), 101_0000000);
 
-        // Treasury recibe spread sobrante (21.2250) + fee morosidad (0.50) = 21.7250 USDC
         assert_eq!(client.withdraw_treasury(&junta_id), 21_7250000);
         assert_eq!(token_client.balance(&treasury), 21_7250000);
+        assert_eq!(token_client.balance(&client.address), 0);
+    }
 
-        // Invariante contable: 0 stroops atrapados en el contrato
+    #[test]
+    fn test_admin_return_collateral_and_prevents_double_claim() {
+        let (env, client, _admin, treasury, token_id, token_admin, token_client) = setup_env();
+        let organizer = Address::generate(&env);
+        let p1 = Address::generate(&env);
+        let p2 = Address::generate(&env);
+        let p3 = Address::generate(&env);
+
+        for p in [&p1, &p2, &p3] {
+            token_admin.mint(p, &(400 * USDC));
+        }
+
+        let junta_id = client.create_junta(&organizer, &token_id, &(50 * USDC), &3);
+        client.join_junta(&junta_id, &p1);
+        client.join_junta(&junta_id, &p2);
+        client.join_junta(&junta_id, &p3);
+
+        for winner in [&p1, &p2, &p3] {
+            client.pay_round(&junta_id, &p1);
+            client.pay_round(&junta_id, &p2);
+            client.pay_round(&junta_id, &p3);
+            client.distribute_pot(&junta_id, winner);
+        }
+
+        // Admin empuja los 3 colaterales (paridad con devolver_colateral.py)
+        assert_eq!(client.return_collateral(&junta_id, &p1), 151_6875000);
+        assert_eq!(client.return_collateral(&junta_id, &p2), 151_6875000);
+        assert_eq!(client.return_collateral(&junta_id, &p3), 151_6875000);
+
+        // Ni el participante ni el admin pueden volver a cobrar/devolver
+        assert_eq!(
+            client.try_claim_collateral(&junta_id, &p1),
+            Err(Ok(Error::CollateralAlreadyReturned))
+        );
+        assert_eq!(
+            client.try_return_collateral(&junta_id, &p1),
+            Err(Ok(Error::CollateralAlreadyReturned))
+        );
+
+        // Treasury recibe el spread neto (21.60 - 3*0.1875 = 21.0375 USDC) y cierra en 0
+        assert_eq!(client.withdraw_treasury(&junta_id), 21_0375000);
+        assert_eq!(token_client.balance(&treasury), 21_0375000);
         assert_eq!(token_client.balance(&client.address), 0);
     }
 }

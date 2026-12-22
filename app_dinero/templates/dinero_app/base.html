@@ -72,25 +72,21 @@
             <p>© 2026 JuntaChain. Todos los derechos reservados.</p>
             <div class="jc-footer-status">
                 <span class="jc-status-dot"></span>
-                Red Base — operando con normalidad
+                "Stellar Testnet — operando con normalidad"
             </div>
         </div>
     </footer>
 
-    <!-- Scripts base -->
+    <!-- Configuración Stellar Soroban -->
     <script>
-        window.PRIVY_APP_ID = "{{ privy_app_id }}";
-        window.PRIVY_CLIENT_ID = "{{ privy_client_id }}";
+        window.STELLAR_CONFIG = {
+            rpcUrl: "{{ stellar_rpc_url }}",
+            networkPassphrase: "{{ stellar_network_passphrase }}",
+            contractId: "{{ stellar_contract_id }}",
+            tokenId: "{{ stellar_token_id }}",
+        };
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/ethers@6.7.0/dist/ethers.umd.min.js"></script>
-    <script type="module">
-        import Privy, { LocalStorage, getUserEmbeddedEthereumWallet, getEntropyDetailsFromUser } from "https://esm.sh/@privy-io/js-sdk-core@latest";
-        window.Privy = Privy;
-        window.PrivyLocalStorage = LocalStorage;
-        window.getUserEmbeddedEthereumWallet = getUserEmbeddedEthereumWallet;
-        window.getEntropyDetailsFromUser = getEntropyDetailsFromUser;
-    </script>
-    <script type="module" src="{% static 'js/privy-auth.js' %}"></script>
+    <script src="{% static 'js/stellar/wallet.js' %}"></script>
     <script src="{% static 'js/index.js' %}"></script>
     {% block scripts %}{% endblock %}
 </body>

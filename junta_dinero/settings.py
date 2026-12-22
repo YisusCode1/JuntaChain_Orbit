@@ -68,14 +68,22 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'junta_dinero.wsgi.application'
 
-DATABASES = {
-    'default': dj_database_url.config(
-        default=os.environ["DATABASE_URL"],
-        conn_max_age=600,
-        conn_health_checks=True,
-        ssl_require=True,
-    )
-}
+if os.getenv("DATABASE_URL"):
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=os.environ["DATABASE_URL"],
+            conn_max_age=600,
+            conn_health_checks=True,
+            ssl_require=True,
+        )
+    }
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 LANGUAGE_CODE = 'es-es'
 TIME_ZONE = 'UTC'
@@ -91,39 +99,34 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CORS_ALLOW_ALL_ORIGINS = True
 
 # ======================================================
-# CONFIGURACIÓN DE BLOCKCHAIN (DIRECCIONES Y LLAVES)
+# CONFIGURACIÓN DE BLOCKCHAIN (STELLAR SOROBAN)
 # ======================================================
 
-RPC_URL = os.getenv("RPC_URL", "").strip()
-if not RPC_URL:
-    raise RuntimeError("RPC_URL no está configurada en el entorno")
-ADMIN_WALLET = (os.getenv("ADMIN_WALLET") or "0x9934E7Bbe72444f177f5978809e032b896120718").strip()
+STELLAR_RPC_URL = os.getenv("STELLAR_RPC_URL", "https://soroban-testnet.stellar.org").strip()
+STELLAR_NETWORK_PASSPHRASE = os.getenv(
+    "STELLAR_NETWORK_PASSPHRASE", "Test SDF Network ; September 2015"
+).strip()
+STELLAR_CONTRACT_ID = os.getenv(
+    "STELLAR_CONTRACT_ID", "CAFFK7FJXNO73FKYIMZRRU6IER6F7DQ7SEK3FWQYYDM7N33FAGSM3TGU"
+).strip()
+STELLAR_TOKEN_ID = os.getenv(
+    "STELLAR_TOKEN_ID", "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+).strip()
+STELLAR_USDC_ISSUER = os.getenv(
+    "STELLAR_USDC_ISSUER", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+).strip()
+STELLAR_ADMIN_PUBLIC = os.getenv("STELLAR_ADMIN_PUBLIC", "").strip()
+STELLAR_ADMIN_SECRET = os.getenv("STELLAR_ADMIN_SECRET", "").strip()
 
-# Limpieza inteligente de la llave privada
-raw_key = os.getenv("ADMIN_PRIVATE_KEY", "").strip()
-if not raw_key:
-    raise RuntimeError("ADMIN_PRIVATE_KEY no está configurada en el entorno")
-
-if raw_key.startswith('0x'):
-    ADMIN_PRIVATE_KEY = raw_key[2:]
-else:
-    ADMIN_PRIVATE_KEY = raw_key
-
-print("ADMIN_PRIVATE_KEY cargada:", ADMIN_PRIVATE_KEY[:6] + "..." if ADMIN_PRIVATE_KEY else "VACÍA")
-
-ADMINPOOL_ADDRESS = (os.getenv("ADMINPOOL_ADDRESS") or "0x2d1e9D7BF93262E5176A5c2D175f97D520939bf8").strip()
-USDC_ADDRESS = (os.getenv("USDC_ADDRESS") or "0xd786478b40194330a3834462F1f8b8F41dfb7b15").strip()
+# Alias temporales de compatibilidad mientras migramos views.py y JS
+RPC_URL = STELLAR_RPC_URL
+ADMIN_WALLET = STELLAR_ADMIN_PUBLIC
+ADMIN_PRIVATE_KEY = STELLAR_ADMIN_SECRET
+ADMINPOOL_ADDRESS = STELLAR_CONTRACT_ID
+USDC_ADDRESS = STELLAR_TOKEN_ID
 
 PRIVY_APP_ID = os.getenv("PRIVY_APP_ID", "").strip()
 PRIVY_CLIENT_ID = os.getenv("PRIVY_CLIENT_ID", "").strip()
-
-# Validación en Logs
-if not ADMIN_PRIVATE_KEY:
-    print("⚠️ ADVERTENCIA: ADMIN_PRIVATE_KEY vacía.")
-elif len(ADMIN_PRIVATE_KEY) != 64:
-    print(f"❌ ERROR: Llave privada inválida ({len(ADMIN_PRIVATE_KEY)} chars).")
-else:
-    print(f"✅ Blockchain vinculada. Admin: {ADMIN_WALLET[:6]}... USDC: {USDC_ADDRESS[:6]}...")
 
 # ======================================================
 # ABIs

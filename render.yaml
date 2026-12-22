@@ -1,4 +1,31 @@
 services:
+  - type: web
+    name: juntachain-stellar
+    runtime: python
+    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --no-input && python manage.py migrate"
+    startCommand: "gunicorn junta_dinero.wsgi:application"
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: DATABASE_URL
+        sync: false
+      - key: STELLAR_RPC_URL
+        sync: false
+      - key: STELLAR_NETWORK_PASSPHRASE
+        sync: false
+      - key: STELLAR_CONTRACT_ID
+        sync: false
+      - key: STELLAR_TOKEN_ID
+        sync: false
+      - key: STELLAR_USDC_ISSUER
+        sync: false
+      - key: STELLAR_ADMIN_PUBLIC
+        sync: false
+      - key: STELLAR_ADMIN_SECRET
+        sync: false
+
   - type: cron
     name: liquidar-ronda-cron
     runtime: python
@@ -6,17 +33,21 @@ services:
     buildCommand: "pip install -r requirements.txt"
     startCommand: "python manage.py liquidar_ronda"
     envVars:
+      - key: SECRET_KEY
+        sync: false
       - key: DATABASE_URL
         sync: false
-      - key: RPC_URL
+      - key: STELLAR_RPC_URL
         sync: false
-      - key: ADMIN_PRIVATE_KEY
+      - key: STELLAR_NETWORK_PASSPHRASE
         sync: false
-      - key: ADMIN_WALLET
+      - key: STELLAR_CONTRACT_ID
         sync: false
-      - key: ADMINPOOL_ADDRESS
+      - key: STELLAR_TOKEN_ID
         sync: false
-      - key: USDC_ADDRESS
+      - key: STELLAR_USDC_ISSUER
         sync: false
-      - key: SECRET_KEY
+      - key: STELLAR_ADMIN_PUBLIC
+        sync: false
+      - key: STELLAR_ADMIN_SECRET
         sync: false

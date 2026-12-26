@@ -18,10 +18,12 @@ ALLOWED_HOSTS = [
     '127.0.0.1',
     '0.0.0.0',
     '.vercel.app',
+    '.onrender.com',
 ]
 
 CSRF_TRUSTED_ORIGINS = [
     'https://*.vercel.app',
+    'https://*.onrender.com',
 ]
 
 INSTALLED_APPS = [

@@ -762,6 +762,26 @@ nav a:hover {
 
 .jc-btn-connect:hover { background: #27500A; }
 
+/* Logo en el encabezado */
+.jc-logo-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1.25rem;
+}
+
+.jc-logo-img {
+    width: 34px;
+    height: 34px;
+    object-fit: cover;
+    border-radius: 50%;
+    /* Ajusta el tono verde esmeralda al verde oliva de la página (--primary / --accent) */
+    filter: hue-rotate(-38deg) saturate(0.85) brightness(1.05);
+}
+
 /* --- HERO --- */
 .jc-hero {
     padding: 5rem 2rem 4rem;

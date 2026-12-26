@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}JuntaChain{% endblock %}</title>
-    {#<link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">#}
+    <link rel="icon" type="image/png" href="{% static 'img/juntachain_symbol.png' %}">
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     {% block extra_head %}{% endblock %}
 </head>
@@ -14,14 +14,10 @@
 
     <!-- ===== NAV ===== -->
     <header class="jc-nav">
-        <div class="jc-nav-logo">
-            <div class="jc-logo-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M12 2L2 7l10 5 10-5-10-5M2 17l10 5 10-5M2 12l10 5 10-5"/>
-                </svg>
-            </div>
-            JuntaChain
-        </div>
+        <a href="/" class="jc-nav-logo" style="display: flex; align-items: center; gap: 12px; text-decoration: none;">
+            <img src="{% static 'img/juntachain_symbol.png' %}" alt="JuntaChain" width="48" height="48" style="width: 48px; height: 48px; object-fit: contain; filter: hue-rotate(-38deg) saturate(0.85) brightness(1.05);">
+            <img src="{% static 'img/juntachain_text.png' %}" alt="JuntaChain Decentralized Savings Circle" style="height: 72px; width: auto; object-fit: contain;">
+        </a>
 
         <nav id="menu" class="jc-nav-links">
             <a href="/">Inicio</a>
@@ -45,13 +41,9 @@
     <footer class="jc-footer">
         <div class="jc-footer-grid">
             <div class="jc-footer-brand">
-                <div class="jc-nav-logo" style="font-size: 15px;">
-                    <div class="jc-logo-icon" style="width: 28px; height: 28px; border-radius: 8px;">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;">
-                            <path d="M12 2L2 7l10 5 10-5-10-5M2 17l10 5 10-5M2 12l10 5 10-5"/>
-                        </svg>
-                    </div>
-                    JuntaChain
+                <div class="jc-nav-logo" style="display: flex; align-items: center; gap: 8px;">
+                    <img src="{% static 'img/juntachain_symbol.png' %}" alt="JuntaChain" width="28" height="28" style="width: 28px; height: 28px; object-fit: contain; filter: hue-rotate(-38deg) saturate(0.85) brightness(1.05);">
+                    <img src="{% static 'img/juntachain_text.png' %}" alt="JuntaChain Decentralized Savings Circle" style="height: 56px; width: auto; object-fit: contain;">
                 </div>
                 <p>La junta de siempre, ahora segura y digital para todos en Perú.</p>
             </div>

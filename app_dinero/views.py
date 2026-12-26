@@ -429,7 +429,10 @@ def confirmar_pago_aporte(request):
                 aporte_onchain = False
 
             if aporte_onchain:
+                if not participante.pago_aporte_mes_actual:
+                    participante.cuotas_pagadas += 1
                 participante.pago_aporte_mes_actual = True
+                participante.fecha_ultimo_aporte = timezone.now()
                 participante.save()
                 return JsonResponse({
                     "status": "ok",
@@ -444,7 +447,10 @@ def confirmar_pago_aporte(request):
                 }, status=400)
 
             # Registrar pago
+            if not participante.pago_aporte_mes_actual:
+                participante.cuotas_pagadas += 1
             participante.pago_aporte_mes_actual = True
+            participante.fecha_ultimo_aporte = timezone.now()
             participante.save()
 
             return JsonResponse({"status": "ok", "message": "Aporte confirmado correctamente."})

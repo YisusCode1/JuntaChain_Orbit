@@ -150,7 +150,7 @@ impl JuntaChainPool {
     pub fn pay_round(env: Env, junta_id: u64, participant: Address) -> Result<(), Error> {
         participant.require_auth();
 
-        let junta = storage::get_junta(&env, junta_id)?;
+        let mut junta = storage::get_junta(&env, junta_id)?;
         if junta.status != JuntaStatus::Active {
             return Err(Error::InvalidStatus);
         }
@@ -160,12 +160,20 @@ impl JuntaChainPool {
             return Err(Error::AlreadyPaidRound);
         }
 
+        let (total_to_pay, fee) = math::calc_default_compensation(junta.contribution_amount)?;
+
         let token_client = token::Client::new(&env, &junta.token);
         token_client.transfer(
             &participant,
             &env.current_contract_address(),
-            &junta.contribution_amount,
+            &total_to_pay,
         );
+
+        junta.protocol_fees = junta
+            .protocol_fees
+            .checked_add(fee)
+            .ok_or(Error::MathOverflow)?;
+        storage::save_junta(&env, &junta);
 
         state.rounds_paid += 1;
         storage::save_participant(&env, junta_id, &participant, &state);
@@ -481,8 +489,8 @@ mod test {
         assert_eq!(client.claim_collateral(&junta_id, &p2), 151_6875000);
         assert_eq!(client.claim_collateral(&junta_id, &p3), 101_0000000);
 
-        assert_eq!(client.withdraw_treasury(&junta_id), 21_7250000);
-        assert_eq!(token_client.balance(&treasury), 21_7250000);
+        assert_eq!(client.withdraw_treasury(&junta_id), 25_7250000);
+        assert_eq!(token_client.balance(&treasury), 25_7250000);
         assert_eq!(token_client.balance(&client.address), 0);
     }
 
@@ -526,8 +534,8 @@ mod test {
         );
 
         // Treasury recibe el spread neto (21.60 - 3*0.1875 = 21.0375 USDC) y cierra en 0
-        assert_eq!(client.withdraw_treasury(&junta_id), 21_0375000);
-        assert_eq!(token_client.balance(&treasury), 21_0375000);
+        assert_eq!(client.withdraw_treasury(&junta_id), 25_5375000);
+        assert_eq!(token_client.balance(&treasury), 25_5375000);
         assert_eq!(token_client.balance(&client.address), 0);
     }
 }

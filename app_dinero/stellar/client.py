@@ -18,7 +18,7 @@ STROOPS_PER_UNIT = Decimal("10000000")  # 7 decimales en Stellar (USDC / XLM)
 
 DEFAULT_RPC_URL = "https://soroban-testnet.stellar.org"
 DEFAULT_PASSPHRASE = Network.TESTNET_NETWORK_PASSPHRASE
-DEFAULT_CONTRACT_ID = "CAFFK7FJXNO73FKYIMZRRU6IER6F7DQ7SEK3FWQYYDM7N33FAGSM3TGU"
+DEFAULT_CONTRACT_ID = "CAUPOFJVPBB6CJ2HVWSQVUETE3LUQWQAAY7JZLR7HQIECW3VW2WSV54O"
 DEFAULT_TOKEN_ID = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"  # SAC native testnet
 
 
@@ -227,71 +227,6 @@ class JuntaChainClient:
         )
         amount = from_stroops(int(raw_amount)) if raw_amount is not None else Decimal("0")
         return tx_hash, amount
-
-    def build_tx_xdr(
-        self,
-        source_address: str,
-        function_name: str,
-        parameters: list,
-        timeout_seconds: int = 120,
-    ) -> str:
-        source = self.server.load_account(source_address.strip().upper())
-        tx = (
-            TransactionBuilder(source, self.network_passphrase, base_fee=100)
-            .append_invoke_contract_function_op(
-                contract_id=self.contract_id,
-                function_name=function_name,
-                parameters=parameters,
-            )
-            .set_timeout(timeout_seconds)
-            .build()
-        )
-        prepared = self.server.prepare_transaction(tx)
-        return prepared.to_xdr()
-
-    def build_join_junta_xdr(self, junta_id: int, participant_address: str) -> str:
-        addr = participant_address.strip().upper()
-        return self.build_tx_xdr(
-            addr,
-            "join_junta",
-            [scval.to_uint64(int(junta_id)), scval.to_address(addr)],
-        )
-
-    def build_pay_round_xdr(self, junta_id: int, participant_address: str) -> str:
-        addr = participant_address.strip().upper()
-        return self.build_tx_xdr(
-            addr,
-            "pay_round",
-            [scval.to_uint64(int(junta_id)), scval.to_address(addr)],
-        )
-
-    def submit_signed_xdr(self, signed_xdr: str, timeout_seconds: int = 30) -> tuple[str, Any]:
-        send_resp = self.server.send_transaction(signed_xdr)
-        if send_resp.status == SendTransactionStatus.ERROR:
-            raise RuntimeError(
-                f"Error enviando transacción firmada: {send_resp.error_result_xdr}"
-            )
-
-        tx_hash = send_resp.hash
-        deadline = time.time() + timeout_seconds
-        while time.time() < deadline:
-            res = self.server.get_transaction(tx_hash)
-            if res.status == GetTransactionStatus.SUCCESS:
-                ret_val = None
-                if res.result_meta_xdr:
-                    meta = stellar_xdr.TransactionMeta.from_xdr(res.result_meta_xdr)
-                    soroban_meta = None
-                    if getattr(meta, "v4", None) and getattr(meta.v4, "soroban_meta", None):
-                        soroban_meta = meta.v4.soroban_meta
-                    elif getattr(meta, "v3", None) and getattr(meta.v3, "soroban_meta", None):
-                        soroban_meta = meta.v3.soroban_meta
-                    if soroban_meta and getattr(soroban_meta, "return_value", None) is not None:
-                        ret_val = scval.to_native(soroban_meta.return_value)
-                return tx_hash, ret_val
-            if res.status == GetTransactionStatus.FAILED:
-                raise RuntimeError(f"Transacción {tx_hash} falló on-chain.")
-            time.sleep(1.5)
-        raise TimeoutError(f"Tiempo agotado esperando confirmación de {tx_hash}.")
 
     def build_tx_xdr(
         self,

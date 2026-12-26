@@ -104,10 +104,69 @@
                 <div class="alert alert-success">
                     <h3>🏁 Junta Finalizada</h3>
                     <p>Todos los ciclos se completaron y las garantías han sido procesadas.</p>
+
+                    <div style="overflow-x:auto; margin: 12px 0;">
+                      <table class="table table-sm table-bordered align-middle" style="width:100%; border-collapse: collapse; font-size: 0.9rem;">
+                        <thead>
+                          <tr>
+                            <th style="padding:6px; text-align:left;">Participante</th>
+                            <th style="padding:6px; text-align:center;">Moras</th>
+                            <th style="padding:6px; text-align:right;">Bono</th>
+                            <th style="padding:6px; text-align:right;">Total Devuelto</th>
+                            <th style="padding:6px; text-align:center;">Tx</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for p in participantes %}
+                          <tr>
+                            <td style="padding:6px;">
+                              <strong>P{{ p.mes_elegido }}</strong>
+                              <span style="opacity:0.7; font-size:0.8em;">({{ p.direccion|slice:":4" }}...{{ p.direccion|slice:"-4:" }})</span>
+                            </td>
+                            <td style="padding:6px; text-align:center;">
+                              {% if p.conteo_morosidad > 0 %}
+                                <span style="background:#dc3545; color:#fff; padding:2px 6px; border-radius:4px; font-size:0.8em;">-3.03</span>
+                              {% else %}
+                                <span style="background:#198754; color:#fff; padding:2px 6px; border-radius:4px; font-size:0.8em;">0</span>
+                              {% endif %}
+                            </td>
+                            <td style="padding:6px; text-align:right;">
+                              {% if p.elegible_interes %}
+                                +{{ p.interes_ganado_final|floatformat:3 }} USDC
+                              {% else %}
+                                0.000 USDC
+                              {% endif %}
+                            </td>
+                            <td style="padding:6px; text-align:right;">
+                              <strong>{{ p.monto_total_liquidado|floatformat:3 }} USDC</strong>
+                            </td>
+                            <td style="padding:6px; text-align:center;">
+                              {% if p.tx_hash_liquidacion %}
+                                <a href="https://stellar.expert/explorer/testnet/tx/{{ p.tx_hash_liquidacion }}" target="_blank" rel="noopener">Ver Tx ↗</a>
+                              {% elif p.colateral_devuelto %}
+                                Devuelto
+                              {% else %}
+                                Pendiente
+                              {% endif %}
+                            </td>
+                          </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div style="margin-top: 10px;">
+                      <a href="https://stellar.expert/explorer/testnet/contract/{{ junta.contract_address }}"
+                         target="_blank" rel="noopener"
+                         style="display:inline-block; padding:6px 12px; border:1px solid #0d6efd; border-radius:6px; text-decoration:none;">
+                        Ver operaciones del contrato en Stellar Expert ↗
+                      </a>
+                    </div>
                 </div>
             {% endif %}
         </section>
 
+        {% if junta.estado != 'FINALIZADA' %}
         <section class="list-card">
             <h2>Mesa de Participantes</h2>
             <div class="table-wrapper">
@@ -149,6 +208,7 @@
                 </table>
             </div>
         </section>
+        {% endif %}
     </div>
 </main>
 

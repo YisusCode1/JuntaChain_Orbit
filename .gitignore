@@ -82,3 +82,4 @@ contracts/cache/
 # Rust / Soroban
 target/
 contracts/legacy-evm/lib/
+*.pyc
